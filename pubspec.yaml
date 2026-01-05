@@ -1,0 +1,41 @@
+name: libertytask
+description: "Personal task management app with anti-procrastination design"
+publish_to: 'none'
+
+version: 1.0.0+1
+
+environment:
+  sdk: ^3.9.2
+
+dependencies:
+  flutter:
+    sdk: flutter
+
+  # UI & Icons
+  cupertino_icons: ^1.0.8
+
+  # State Management
+  flutter_riverpod: ^2.6.1
+  riverpod_annotation: ^2.6.1
+
+  # Database & Backend
+  supabase_flutter: ^2.8.4
+
+  # Local Storage (using shared_preferences for simple state persistence)
+  shared_preferences: ^2.3.4
+
+  # UUID Generation
+  uuid: ^4.5.1
+
+  # Utilities
+  equatable: ^2.0.7
+
+dev_dependencies:
+  flutter_test:
+    sdk: flutter
+  flutter_lints: ^5.0.0
+  riverpod_generator: ^2.6.5
+  build_runner: ^2.4.15
+
+flutter:
+  uses-material-design: true
