@@ -52,7 +52,7 @@ class HomeScreen extends ConsumerWidget {
   }
 }
 
-/// Main scrollable content
+/// Main scrollable content - responsive layout
 class _HomeContent extends StatelessWidget {
   final List<Project> projects;
 
@@ -65,6 +65,34 @@ class _HomeContent extends StatelessWidget {
       return const _EmptyState();
     }
 
+    return LayoutBuilder(
+      builder: (context, constraints) {
+        final columnCount = AppBreakpoints.getColumnCount(constraints.maxWidth);
+
+        // Use grid layout for wider screens
+        if (columnCount > 1) {
+          return _GridLayout(
+            projects: projects,
+            columnCount: columnCount,
+            maxWidth: constraints.maxWidth,
+          );
+        }
+
+        // Use list layout for mobile
+        return _ListLayout(projects: projects);
+      },
+    );
+  }
+}
+
+/// List layout for mobile screens
+class _ListLayout extends StatelessWidget {
+  final List<Project> projects;
+
+  const _ListLayout({required this.projects});
+
+  @override
+  Widget build(BuildContext context) {
     return ListView.builder(
       padding: EdgeInsets.only(
         top: AppSpacing.contentTopPadding,
@@ -86,6 +114,162 @@ class _HomeContent extends StatelessWidget {
         return _ProjectSectionWidget(
           key: ValueKey(project.id),
           projectId: project.id,
+        );
+      },
+    );
+  }
+}
+
+/// Grid layout for tablet/desktop screens
+class _GridLayout extends StatelessWidget {
+  final List<Project> projects;
+  final int columnCount;
+  final double maxWidth;
+
+  const _GridLayout({
+    required this.projects,
+    required this.columnCount,
+    required this.maxWidth,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    // Calculate content width with max constraint
+    final contentWidth = maxWidth > AppBreakpoints.maxContentWidth
+        ? AppBreakpoints.maxContentWidth
+        : maxWidth;
+    final horizontalPadding = (maxWidth - contentWidth) / 2;
+
+    return SingleChildScrollView(
+      padding: EdgeInsets.only(
+        top: AppSpacing.contentTopPadding,
+        bottom: AppSpacing.bottomPadding,
+        left: horizontalPadding + AppSpacing.md,
+        right: horizontalPadding + AppSpacing.md,
+      ),
+      physics: const AlwaysScrollableScrollPhysics(
+        parent: BouncingScrollPhysics(),
+      ),
+      child: _MasonryGrid(
+        projects: projects,
+        columnCount: columnCount,
+      ),
+    );
+  }
+}
+
+/// Masonry-style grid that distributes items across columns
+class _MasonryGrid extends StatelessWidget {
+  final List<Project> projects;
+  final int columnCount;
+
+  const _MasonryGrid({
+    required this.projects,
+    required this.columnCount,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    // Distribute projects across columns
+    final columns = List.generate(columnCount, (_) => <Project>[]);
+
+    for (var i = 0; i < projects.length; i++) {
+      columns[i % columnCount].add(projects[i]);
+    }
+
+    return Row(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        for (var colIndex = 0; colIndex < columnCount; colIndex++) ...[
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                for (final project in columns[colIndex])
+                  _GridProjectItem(
+                    key: ValueKey(project.id),
+                    project: project,
+                  ),
+              ],
+            ),
+          ),
+          if (colIndex < columnCount - 1)
+            const SizedBox(width: AppSpacing.md),
+        ],
+      ],
+    );
+  }
+}
+
+/// Project item wrapper for grid layout
+class _GridProjectItem extends ConsumerWidget {
+  final Project project;
+
+  const _GridProjectItem({
+    super.key,
+    required this.project,
+  });
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    // Clients section is special
+    if (project.isClientsSection) {
+      return Padding(
+        padding: const EdgeInsets.only(bottom: AppSpacing.sm),
+        child: _ClientsSectionGridWidget(),
+      );
+    }
+
+    // Regular project section
+    return Padding(
+      padding: const EdgeInsets.only(bottom: AppSpacing.sm),
+      child: _ProjectSectionGridWidget(projectId: project.id),
+    );
+  }
+}
+
+/// Project section widget for grid layout
+class _ProjectSectionGridWidget extends ConsumerWidget {
+  final String projectId;
+
+  const _ProjectSectionGridWidget({required this.projectId});
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    return ProjectSection(
+      projectId: projectId,
+      contentBuilder: (context, project) {
+        if (project.subcategories.isNotEmpty) {
+          final projectLevelTasks = ref.watch(visibleProjectLevelTasksProvider(projectId));
+          return TaskList(
+            tasks: projectLevelTasks,
+            showEmptyState: false,
+            onTaskTap: (task) {
+              TaskDetailModal.show(context, task);
+            },
+          );
+        }
+        return TaskList(
+          projectId: projectId,
+          onTaskTap: (task) {
+            TaskDetailModal.show(context, task);
+          },
+        );
+      },
+    );
+  }
+}
+
+/// Clients section widget for grid layout
+class _ClientsSectionGridWidget extends ConsumerWidget {
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    return ClientsSection(
+      contentBuilder: (context) {
+        return ClientList(
+          onClientTap: (client) {
+            ClientTasksModal.show(context, client);
+          },
         );
       },
     );
@@ -138,7 +322,7 @@ class _EmptyState extends StatelessWidget {
   }
 }
 
-/// Regular project section widget
+/// Regular project section widget (for list layout)
 class _ProjectSectionWidget extends ConsumerWidget {
   final String projectId;
 
@@ -177,7 +361,7 @@ class _ProjectSectionWidget extends ConsumerWidget {
   }
 }
 
-/// Clients section widget
+/// Clients section widget (for list layout)
 class _ClientsSectionWidget extends ConsumerWidget {
   const _ClientsSectionWidget({super.key});
 

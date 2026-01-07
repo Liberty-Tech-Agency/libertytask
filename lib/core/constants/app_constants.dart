@@ -137,6 +137,30 @@ class AppRadius {
   static const double full = 9999.0;
 }
 
+/// Responsive breakpoints
+class AppBreakpoints {
+  AppBreakpoints._();
+
+  /// Mobile breakpoint (< 600px)
+  static const double mobile = 600.0;
+
+  /// Tablet breakpoint (600px - 900px)
+  static const double tablet = 900.0;
+
+  /// Desktop breakpoint (> 900px)
+  static const double desktop = 1200.0;
+
+  /// Maximum content width for centered layouts
+  static const double maxContentWidth = 1400.0;
+
+  /// Grid column count based on width
+  static int getColumnCount(double width) {
+    if (width >= desktop) return 3;
+    if (width >= tablet) return 2;
+    return 1;
+  }
+}
+
 class AppSizes {
   AppSizes._();
 
