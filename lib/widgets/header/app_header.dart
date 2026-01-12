@@ -1,10 +1,13 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../core/theme/app_colors.dart';
 import '../../core/theme/app_typography.dart';
 import '../../core/constants/app_constants.dart';
+import '../../providers/app_state_provider.dart';
+import '../../providers/projects_provider.dart';
 
 /// Main app header
-class AppHeader extends StatelessWidget {
+class AppHeader extends ConsumerWidget {
   final VoidCallback? onAddProject;
 
   const AppHeader({
@@ -13,7 +16,13 @@ class AppHeader extends StatelessWidget {
   });
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context, WidgetRef ref) {
+    final allSectionIds = ref.watch(allSectionIdsProvider);
+    final expandedSections = ref.watch(expandedSectionsProvider);
+    // Show "Collapse" only when all sections are expanded
+    final areAllExpanded = allSectionIds.isNotEmpty &&
+        allSectionIds.every((id) => expandedSections.contains(id));
+
     return Container(
       height: AppSpacing.headerHeight,
       padding: const EdgeInsets.symmetric(horizontal: AppSpacing.md),
@@ -26,6 +35,52 @@ class AppHeader extends StatelessWidget {
           ),
 
           const Spacer(),
+
+          // Expand/Collapse all button
+          GestureDetector(
+            onTap: () {
+              if (areAllExpanded) {
+                // If all are expanded, collapse all
+                ref.read(appStateProvider.notifier).collapseAll();
+              } else {
+                // Otherwise, expand all (even if some are already expanded)
+                ref.read(appStateProvider.notifier).expandAll(allSectionIds);
+              }
+            },
+            behavior: HitTestBehavior.opaque,
+            child: Container(
+              padding: const EdgeInsets.symmetric(
+                horizontal: AppSpacing.sm,
+                vertical: AppSpacing.xs,
+              ),
+              decoration: BoxDecoration(
+                color: AppColors.surfaceWhite5,
+                borderRadius: BorderRadius.circular(AppRadius.md),
+                border: Border.all(
+                  color: AppColors.borderDefault,
+                ),
+              ),
+              child: Row(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Icon(
+                    areAllExpanded ? Icons.unfold_less : Icons.unfold_more,
+                    size: 18,
+                    color: AppColors.textMuted,
+                  ),
+                  const SizedBox(width: AppSpacing.xs),
+                  Text(
+                    areAllExpanded ? 'Collapse' : 'Expand',
+                    style: AppTypography.buttonSmall.copyWith(
+                      color: AppColors.textMuted,
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ),
+
+          const SizedBox(width: AppSpacing.sm),
 
           // Add project button
           if (onAddProject != null)

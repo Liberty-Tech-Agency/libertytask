@@ -52,6 +52,16 @@ class AppStateNotifier extends StateNotifier<AppState> {
   bool isSectionExpanded(String sectionId) {
     return state.expandedSectionIds.contains(sectionId);
   }
+
+  void expandAll(Set<String> sectionIds) {
+    final current = Set<String>.from(state.expandedSectionIds);
+    current.addAll(sectionIds);
+    state = state.copyWith(expandedSectionIds: current);
+  }
+
+  void collapseAll() {
+    state = state.copyWith(expandedSectionIds: {});
+  }
 }
 
 // Providers
@@ -67,4 +77,10 @@ final expandedSectionsProvider = Provider<Set<String>>((ref) {
 // Check if a specific section is expanded
 final isSectionExpandedProvider = Provider.family<bool, String>((ref, sectionId) {
   return ref.watch(appStateProvider).expandedSectionIds.contains(sectionId);
+});
+
+// Check if all sections are expanded
+final areAllSectionsExpandedProvider = Provider.family<bool, Set<String>>((ref, allSectionIds) {
+  final expandedIds = ref.watch(expandedSectionsProvider);
+  return allSectionIds.isNotEmpty && allSectionIds.every((id) => expandedIds.contains(id));
 });

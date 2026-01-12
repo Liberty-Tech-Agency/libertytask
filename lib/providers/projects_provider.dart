@@ -905,3 +905,24 @@ final visibleProjectLevelTasksProvider =
   if (project == null) return [];
   return project.getVisibleProjectLevelTasks();
 });
+
+// Get all section IDs (projects + subcategories + clients)
+final allSectionIdsProvider = Provider<Set<String>>((ref) {
+  final projects = ref.watch(projectsListProvider);
+  final sectionIds = <String>{};
+
+  // Add 'clients' section
+  sectionIds.add('clients');
+
+  for (final project in projects) {
+    // Add project ID
+    sectionIds.add(project.id);
+
+    // Add subcategory IDs
+    for (final subcategory in project.subcategories) {
+      sectionIds.add('subcategory:${subcategory.id}');
+    }
+  }
+
+  return sectionIds;
+});
